@@ -43,15 +43,21 @@ module.exports = async (req, res) => {
         get(`/tv/${tvId}?language=it-IT`),
         get(`/tv/${tvId}/watch/providers`).catch(() => ({})),
       ]);
-      const today = new Date().toISOString().slice(0, 10);
-      // Solo stagioni regolari (niente "Speciali") già iniziate.
-      const seasons = (d.seasons || [])
-        .filter((s) => s.season_number > 0 && s.episode_count > 0 && (!s.air_date || s.air_date <= today))
+      // Solo episodi già usciti: ci si ferma all'ultimo episodio andato in onda.
+      // Es. stagione da 10 episodi di cui ne sono usciti 7 → per quella stagione conta 7.
+      const last = d.last_episode_to_air;
+      const seasons = !last ? [] : (d.seasons || [])
+        .filter((s) => s.season_number > 0 && s.season_number <= last.season_number)
         .sort((a, b) => a.season_number - b.season_number)
-        .map((s) => s.episode_count);
+        .map((s) => (s.season_number === last.season_number
+          ? Math.max(last.episode_number || 0, 0)
+          : s.episode_count))
+        .filter((n) => n > 0);
+      const nx = d.next_episode_to_air;
       const it = prov?.results?.IT || {};
       const platform = (it.flatrate || it.free || it.ads || [])[0]?.provider_name || '';
-      res.setHeader('Cache-Control', 's-maxage=86400');
+      // Cache breve: i nuovi episodi devono comparire in giornata.
+      res.setHeader('Cache-Control', 's-maxage=10800');
       return res.status(200).json({
         id: d.id,
         title: d.name,
@@ -63,6 +69,8 @@ module.exports = async (req, res) => {
         ongoing: !['Ended', 'Canceled'].includes(d.status),
         platform,
         seasons,
+        // Prossimo episodio annunciato, se c'è: { season, episode, date }
+        next: nx ? { season: nx.season_number, episode: nx.episode_number, date: nx.air_date || null } : null,
       });
     }
 

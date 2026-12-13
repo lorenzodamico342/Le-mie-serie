@@ -32,7 +32,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .code small{display:block;font:600 12px Sora,sans-serif;color:var(--mut);margin-top:6px}
 .t{font-weight:700;font-size:19px;line-height:1.25;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--track);color:var(--ink)}
-.tag.on{background:var(--yel);color:#2a1d05}.tag.done{background:var(--ink);color:var(--bg)}
+.tag.on{background:var(--yel);color:#2a1d05}.tag.wait{background:var(--brand);color:#fff}.tag.done{background:var(--ink);color:var(--bg)}
 .meta{color:var(--mut);font-size:14px;margin-top:2px}
 .ticks{display:flex;gap:4px;margin-top:10px;max-width:520px}
 .tk{flex:1;height:8px;border-radius:2px;background:var(--track);overflow:hidden}
