@@ -63,6 +63,7 @@ module.exports = async (req, res) => {
         title: d.name,
         original: d.original_name,
         year: (d.first_air_date || '').slice(0, 4),
+        premiere: d.first_air_date || null,
         genre: (d.genres || []).slice(0, 2).map((g) => g.name).join(', '),
         plot: (d.overview || '').slice(0, 400),
         poster: d.poster_path,

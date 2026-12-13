@@ -9,13 +9,14 @@ const ST = { watching: 'In visione', waiting: 'In pari', paused: 'In pausa', tod
 const ORDER = { watching: 0, waiting: 1, paused: 2, todo: 3, done: 4 };
 const IMG = (p, w = 185) => (p ? `https://image.tmdb.org/t/p/w${w}${p}` : '');
 const CACHE_KEY = 'serie-cache';
-const INFO_KEY = 'serie-info'; // per serie TMDB: prossimo episodio annunciato e ultimo controllo
+const INFO_KEY = 'serie-info-v2'; // per serie TMDB: prossimo episodio annunciato e ultimo controllo
 const REFRESH_MS = 6 * 3600e3;  // ricontrolla gli episodi usciti al massimo ogni 6 ore
 const FIELDS = ['tmdb_id', 'title', 'status', 'platform', 'seasons', 'season', 'episode', 'year', 'genre', 'plot', 'poster', 'ongoing', 'note'];
 
 let shows = [];
 let info = (() => { try { return JSON.parse(localStorage.getItem(INFO_KEY)) || {}; } catch { return {}; } })();
 const infoWrite = () => { try { localStorage.setItem(INFO_KEY, JSON.stringify(info)); } catch {} };
+let aired0 = false; // nel modulo: serie senza episodi ancora usciti
 let filter = 'all', q = '', editing = null, found = null, undoFn = null, user = null;
 const timers = new Map();
 
@@ -23,7 +24,9 @@ const timers = new Map();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const total = (x) => x.seasons.reduce((a, b) => a + b, 0);
 const seen = (x) => x.seasons.slice(0, x.season - 1).reduce((a, b) => a + b, 0) + x.episode;
-const isEnd = (x) => x.seasons.length > 0 && x.season >= x.seasons.length && x.episode >= x.seasons[x.seasons.length - 1];
+// Serie trovata su TMDB, non conclusa, ma senza nessun episodio ancora uscito.
+const unreleased = (x) => !!x.tmdb_id && x.seasons.length === 0 && x.ongoing !== false;
+const isEnd = (x) => unreleased(x) || x.seasons.length > 0 && x.season >= x.seasons.length && x.episode >= x.seasons[x.seasons.length - 1];
 // Stato da mostrare: "In pari" se hai visto tutto quello che è uscito di una serie ancora in corso.
 const view = (x) => (x.status === 'watching' && isEnd(x) ? 'waiting' : x.status);
 const pick = (x) => Object.fromEntries(FIELDS.map((k) => [k, x[k] ?? null]));
@@ -37,6 +40,7 @@ function normalize(x) {
   x.season = Math.max(1, x.season || 1);
   x.episode = Math.max(0, x.episode || 0);
   // Non si può essere oltre l'ultimo episodio uscito.
+  if (unreleased(x)) { x.season = 1; x.episode = 0; }
   if (x.seasons.length) {
     x.season = Math.min(x.season, x.seasons.length);
     x.episode = Math.min(x.episode, x.seasons[x.season - 1]);
@@ -44,7 +48,7 @@ function normalize(x) {
   if (isEnd(x)) {
     // Visto tutto: "Finita" solo se la serie è conclusa, altrimenti resta in visione (= "In pari").
     if (!x.ongoing) x.status = 'done';
-    else if (x.status === 'done' || x.status === 'todo') x.status = 'watching';
+    else if (x.status === 'done' || (x.status === 'todo' && x.episode > 0)) x.status = 'watching';
   } else if (x.status === 'done' && x.ongoing) {
     // Sono usciti nuovi episodi di una serie che avevi finito.
     x.status = 'watching';
@@ -134,10 +138,10 @@ async function refresh(force = false) {
   const work = async (x) => {
     try {
       const d = await tmdb({ op: 'details', id: x.tmdb_id });
-      info[x.tmdb_id] = { next: d.next || null, at: Date.now() };
+      info[x.tmdb_id] = { next: d.next || null, premiere: d.premiere || null, at: Date.now() };
       const was = JSON.stringify([x.seasons, x.ongoing, x.status, x.season, x.episode]);
       const caughtUp = isEnd(x) && x.status !== 'todo';
-      if (d.seasons?.length) x.seasons = d.seasons;
+      if (Array.isArray(d.seasons)) x.seasons = d.seasons;
       x.ongoing = d.ongoing;
       normalize(x);
       if (JSON.stringify([x.seasons, x.ongoing, x.status, x.season, x.episode]) !== was) {
@@ -153,12 +157,20 @@ async function refresh(force = false) {
   if (due.length) render();
   if (news.length) toast(news.length === 1 ? `Nuovi episodi di "${news[0]}"` : `Nuovi episodi: ${news.join(', ')}`);
 }
+const fmtDate = (s) => {
+  const d = new Date(s + 'T12:00:00');
+  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
 function nextAir(x) {
-  const n = x.tmdb_id && info[x.tmdb_id]?.next;
+  const i = (x.tmdb_id && info[x.tmdb_id]) || {};
+  const n = i.next;
+  const today = new Date().toISOString().slice(0, 10);
+  if (unreleased(x)) {
+    const when = n?.date || (i.premiere > today ? i.premiere : null);
+    return when ? `Esce il ${fmtDate(when)}` : 'Non ancora uscita';
+  }
   if (!n?.date) return 'Aspetti nuovi episodi';
-  const d = new Date(n.date + 'T12:00:00');
-  const opts = { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) };
-  return `S${n.season} E${n.episode} esce il ${d.toLocaleDateString('it-IT', opts)}`;
+  return `S${n.season} E${n.episode} esce il ${fmtDate(n.date)}`;
 }
 function saveLater(x, touch = true) {
   status('Salvataggio…');
@@ -205,7 +217,7 @@ function row(x) {
   const n = next(x);
   const code = x.episode === 0 ? `S${x.season} <span style="opacity:.4">E–</span>` : `S${x.season} E${x.episode}`;
   const v = view(x);
-  const sub = v === 'done' ? 'Completata' : isEnd(x) && v !== 'todo' ? (x.ongoing ? nextAir(x) : 'Serie completata') : `Prossimo: S${n.season} E${n.episode}`;
+  const sub = v === 'done' ? 'Completata' : unreleased(x) || (isEnd(x) && v !== 'todo') ? (x.ongoing ? nextAir(x) : 'Serie completata') : `Prossimo: S${n.season} E${n.episode}`;
   const ticks = x.seasons.length ? `<div class="ticks">${x.seasons.map((c, i) => {
     const f = i < x.season - 1 ? 100 : i === x.season - 1 ? Math.min(100, (x.episode / c) * 100) : 0;
     return `<span class="tk" title="Stagione ${i + 1}: ${c} episodi"><i style="width:${f}%"></i></span>`;
@@ -253,10 +265,11 @@ async function choose(id) {
   try {
     const d = await tmdb({ op: 'details', id });
     found = { tmdb_id: d.id, year: d.year, genre: d.genre, plot: d.plot, poster: d.poster, ongoing: d.ongoing };
-    info[d.id] = { next: d.next || null, at: Date.now() }; infoWrite();
+    info[d.id] = { next: d.next || null, premiere: d.premiere || null, at: Date.now() }; infoWrite();
+    aired0 = !d.seasons.length && d.ongoing; syncPick();
     $('fTitle').value = d.title;
     if (d.platform) $('fWhere').value = d.platform;
-    if (d.seasons.length) { $('fSeasons').value = d.seasons.join(', '); fillPickers(+$('fS').value, +$('fE').value); }
+    $('fSeasons').value = d.seasons.join(', '); fillPickers(+$('fS').value, +$('fE').value);
     $('fStat').textContent = 'Ho compilato i campi qui sotto: scegli a che episodio sei e salva.';
     $('fFound').innerHTML = `<div class="found">${d.poster ? `<img src="${IMG(d.poster)}" alt="">` : '<span></span>'}<div>
       <b>${esc(d.title)}</b><br>${[d.year, d.genre, d.seasons.length ? `${d.seasons.length} stagioni · ${d.seasons.reduce((a, b) => a + b, 0)} episodi${d.ongoing ? ' usciti' : ''}` : 'nessun episodio ancora uscito', d.ongoing ? 'in corso' : 'conclusa', d.next?.date ? `prossimo: ${new Date(d.next.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''].filter(Boolean).map(esc).join(' · ')}
@@ -286,7 +299,7 @@ function fillPickers(season, episode) {
 }
 // Con stato "Finita", "In pari" o "Da iniziare" stagione ed episodio non servono.
 function syncPick() {
-  const fixed = ['done', 'waiting', 'todo'].includes($('fStatus').value);
+  const fixed = aired0 || ['done', 'waiting', 'todo'].includes($('fStatus').value);
   $('fPick').hidden = fixed;
   $('fPickHint').hidden = fixed || parseSeasons().length > 0;
 }
@@ -295,7 +308,7 @@ $('fS').addEventListener('change', () => fillPickers(+$('fS').value, 0));
 $('fSeasons').addEventListener('input', () => fillPickers(+$('fS').value, +$('fE').value));
 
 function openForm(x) {
-  editing = x ? x.id : null; found = null;
+  editing = x ? x.id : null; found = null; aired0 = !!x && unreleased(x);
   $('dt').textContent = x ? 'Modifica serie' : 'Nuova serie';
   $('fFind').value = x?.title || ''; $('fStat').textContent = ''; $('fResults').innerHTML = ''; $('fFound').innerHTML = '';
   $('fGo').textContent = x ? 'Aggiorna info' : 'Cerca';
