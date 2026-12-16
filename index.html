@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Where Was I?</title>
 <meta name="theme-color" content="#1d3657">
+<meta name="format-detection" content="telephone=no">
 <meta name="description" content="Tieni traccia delle serie TV che guardi e dell'episodio a cui sei arrivato.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
@@ -17,14 +18,14 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="sb" aria-hidden="true"></div>
-<header class="band top"><div class="wrap">
-  <div class="hrow"><h1>Where Was I?</h1><button class="link light" id="logout" hidden>Esci</button></div>
+<header class="top"><div class="wrap">
+  <div class="hrow"><h1>Where Was I?</h1><button class="add" id="add" aria-label="Aggiungi serie" hidden>+</button></div>
   <div class="stats" id="stats"></div>
+  <input id="q" type="search" placeholder="Cerca tra le tue serie" aria-label="Cerca tra le tue serie" hidden>
 </div></header>
 
 <!-- Accesso -->
-<main class="band" id="login" hidden><div class="wrap narrow">
+<main class="scroll" id="login" hidden><div class="wrap narrow">
   <h2 class="big">Accedi</h2>
   <p>Ti mando un'email con un codice (e un link): inseriscilo qui e sei dentro, senza password. Le tue serie restano sincronizzate su telefono e computer.</p>
   <form id="loginForm" class="f">
@@ -43,19 +44,15 @@
 </div></main>
 
 <!-- Elenco -->
-<main class="band" id="app" hidden style="padding-top:0"><div class="wrap">
-  <div class="bar">
-    <div class="tabs" id="tabs" role="group" aria-label="Filtra per stato"></div>
-    <input id="q" type="search" placeholder="Cerca tra le tue serie" aria-label="Cerca tra le tue serie">
-    <button class="btn" id="add" aria-label="Aggiungi serie"><span class="plus">+</span><span class="lbl"> Aggiungi serie</span></button>
-  </div>
+<main class="scroll" id="app" hidden><div class="wrap">
   <ul class="list" id="list"><li class="empty">Carico le tue serie…</li></ul>
   <div class="foot">
     <span id="save" role="status"></span>
-    <span><button class="link" id="importBtn">Importa dati</button></span>
+    <span><button class="link" id="importBtn">Importa dati</button> · <button class="link" id="logout" hidden>Esci</button></span>
   </div>
   <p class="credit">Dati su serie e locandine da TMDB. Questa app usa le API di TMDB ma non è approvata né certificata da TMDB.</p>
 </div></main>
+<nav class="tabbar" id="tabs" aria-label="Filtra per stato" hidden></nav>
 
 <!-- Modulo serie -->
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><form class="dlg" id="form">

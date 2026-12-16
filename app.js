@@ -5,8 +5,8 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
 // "In pari" non è salvato nel database: è una serie "In visione" di cui hai visto tutti
 // gli episodi usciti finora, ma che non è conclusa (ne usciranno altri).
-const ST = { watching: 'In visione', waiting: 'In pari', paused: 'In pausa', todo: 'Da iniziare', done: 'Finita' };
-const ORDER = { watching: 0, waiting: 1, paused: 2, todo: 3, done: 4 };
+const ST = { watching: 'In visione', waiting: 'In pari', todo: 'Da iniziare', paused: 'In pausa', done: 'Finita' };
+const ORDER = { watching: 0, waiting: 1, todo: 2, paused: 3, done: 4 };
 const IMG = (p, w = 185) => (p ? `https://image.tmdb.org/t/p/w${w}${p}` : '');
 const CACHE_KEY = 'serie-cache';
 const INFO_KEY = 'serie-info-v2'; // per serie TMDB: prossimo episodio annunciato e ultimo controllo
@@ -40,7 +40,8 @@ function normalize(x) {
   x.season = Math.max(1, x.season || 1);
   x.episode = Math.max(0, x.episode || 0);
   // Non si può essere oltre l'ultimo episodio uscito.
-  if (unreleased(x)) { x.season = 1; x.episode = 0; }
+  // Non ancora uscita: nessun episodio visto e va tra "Da iniziare".
+  if (unreleased(x)) { x.season = 1; x.episode = 0; if (x.status !== 'paused') x.status = 'todo'; }
   if (x.seasons.length) {
     x.season = Math.min(x.season, x.seasons.length);
     x.episode = Math.min(x.episode, x.seasons[x.season - 1]);
@@ -73,6 +74,7 @@ async function showView(session) {
   $('login').hidden = !!user;
   $('app').hidden = !user;
   $('logout').hidden = !user;
+  for (const id of ['add', 'q', 'tabs']) $(id).hidden = !user;
   if (user) await load();
   else { $('stats').innerHTML = ''; }
 }
@@ -197,6 +199,14 @@ async function remove(x) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user && !timers.size) load(); });
 
 /* ---------- elenco ---------- */
+const ICON = {
+  all: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  watching: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+  waiting: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  paused: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+  todo: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>',
+  done: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+};
 function render() {
   const w = shows.filter((x) => view(x) === 'watching').length;
   const d = shows.filter((x) => x.status === 'done').length;
@@ -205,7 +215,7 @@ function render() {
   const counts = { all: shows.length };
   for (const k in ST) counts[k] = shows.filter((x) => view(x) === k).length;
   $('tabs').innerHTML = [['all', 'Tutte'], ...Object.entries(ST)]
-    .map(([k, l]) => `<button class="tab" data-f="${k}" aria-pressed="${filter === k}">${l} · ${counts[k]}</button>`).join('');
+    .map(([k, l]) => `<button class="tab" data-f="${k}" aria-pressed="${filter === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${k === 'done' ? 'Finite' : l}${counts[k] ? `<em>${counts[k]}</em>` : ''}</button>`).join('');
   const vis = shows
     .filter((x) => (filter === 'all' || view(x) === filter) && x.title.toLowerCase().includes(q))
     .sort((a, b) => ORDER[view(a)] - ORDER[view(b)] || String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
@@ -376,7 +386,7 @@ $('exportBtn').addEventListener('click', async () => {
 /* ---------- clic ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.f) { filter = t.dataset.f; render(); return; }
+  if (t.dataset.f) { filter = t.dataset.f; render(); $('app').scrollTop = 0; return; }
   if (t.dataset.tmdb) { choose(t.dataset.tmdb); return; }
   switch (t.id) {
     case 'add': openForm(null); return;
