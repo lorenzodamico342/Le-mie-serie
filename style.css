@@ -10,6 +10,15 @@ input,textarea{-webkit-user-select:text;user-select:text}
 /* ---------- Struttura "da app": intestazione fissa, elenco che scorre, barra in basso ---------- */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;display:flex;flex-direction:column}
+/* iOS (app sulla Home): all'avvio l'altezza è più corta dello schermo di quanto è alta la barra di stato,
+   e resta una fascia vuota in basso. Con 100vh l'app occupa tutto lo schermo. */
+html{background:var(--card)}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}body{inset:0 0 auto;height:100vh}}
+/* iOS 26+: sfoca la parte alta dell'app, a meno che sul bordo in alto ci sia un elemento fisso con uno sfondo.
+   Questa striscia lo è, ma non disegna niente (sfondo ritagliato su un testo che non ha) e non riceve tocchi. */
+.edge{display:none}
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone),(display-mode:fullscreen){
+  .edge{display:block;position:fixed;inset:0 0 auto;height:max(env(safe-area-inset-top,0px),11px);z-index:20;background:var(--top1);-webkit-background-clip:text;background-clip:text;pointer-events:none}}}
 .wrap{max-width:1040px;margin:0 auto}.narrow{max-width:460px}
 .top{flex:none;background:var(--top1);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 rgb(0 0 0/.25);z-index:3}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
