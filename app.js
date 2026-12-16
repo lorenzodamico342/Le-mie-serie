@@ -312,8 +312,12 @@ function drawPage() {
     <div class="where">${esc(where)}</div><span class="tag ${{ watching: 'on', waiting: 'wait', done: 'done' }[v] || ''}" style="display:inline-block;margin-top:8px">${ST[v]}</span></div>
     ${x.plot ? `<p class="pplot">${esc(x.plot)}</p>` : ''}`;
   const nS = Math.max(1, x.seasons.length);
-  $('pSeasons').innerHTML = Array.from({ length: nS }, (_, i) =>
-    `<button class="chip" data-season="${i + 1}" aria-pressed="${pageSeason === i + 1}">Stagione ${i + 1}</button>`).join('');
+  // Menu a tendina delle stagioni: accanto a ognuna, quanti episodi sono usciti e se l'hai finita.
+  $('pSeasons').innerHTML = `<label class="ssel"><span class="sr">Stagione</span><select id="pSel">${Array.from({ length: nS }, (_, i) => {
+    const s = i + 1, c = x.seasons[i];
+    const done = c && (s < x.season || (s === x.season && x.episode >= c));
+    return `<option value="${s}" ${pageSeason === s ? 'selected' : ''}>Stagione ${s}${c ? ` · ${c} episodi` : ''}${done ? ' ✓' : ''}</option>`;
+  }).join('')}</select></label>`;
   drawEpisodes();
 }
 const isSeen = (x, s, e) => s < x.season || (s === x.season && e <= x.episode);
@@ -385,6 +389,7 @@ function syncPick() {
   $('fPickHint').hidden = fixed || parseSeasons().length > 0;
 }
 $('fStatus').addEventListener('change', syncPick);
+$('pSeasons').addEventListener('change', (e) => { if (e.target.id === 'pSel') { pageSeason = +e.target.value; drawEpisodes(); } });
 $('fS').addEventListener('change', () => fillPickers(+$('fS').value, 0));
 $('fSeasons').addEventListener('input', () => fillPickers(+$('fS').value, +$('fE').value));
 
@@ -463,7 +468,6 @@ document.addEventListener('click', (e) => {
     const ep = e.target.closest('.ep'); if (ep) ep.classList.toggle('open');
     return;
   }
-  if (t.dataset.season) { pageSeason = +t.dataset.season; drawPage(); return; }
   if (t.dataset.mark) { const x = pageShow(); if (x) markTo(x, pageSeason, +t.dataset.mark); return; }
   if (t.dataset.f) { filter = t.dataset.f; render(); $('app').scrollTop = 0; return; }
   if (t.dataset.tmdb) { choose(t.dataset.tmdb); return; }
