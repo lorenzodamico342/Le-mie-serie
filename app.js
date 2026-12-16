@@ -312,12 +312,9 @@ function drawPage() {
     <div class="where">${esc(where)}</div><span class="tag ${{ watching: 'on', waiting: 'wait', done: 'done' }[v] || ''}" style="display:inline-block;margin-top:8px">${ST[v]}</span></div>
     ${x.plot ? `<p class="pplot">${esc(x.plot)}</p>` : ''}`;
   const nS = Math.max(1, x.seasons.length);
-  // Menu a tendina delle stagioni: accanto a ognuna, quanti episodi sono usciti e se l'hai finita.
-  $('pSeasons').innerHTML = `<label class="ssel"><span class="sr">Stagione</span><select id="pSel">${Array.from({ length: nS }, (_, i) => {
-    const s = i + 1, c = x.seasons[i];
-    const done = c && (s < x.season || (s === x.season && x.episode >= c));
-    return `<option value="${s}" ${pageSeason === s ? 'selected' : ''}>Stagione ${s}${c ? ` · ${c} episodi` : ''}${done ? ' ✓' : ''}</option>`;
-  }).join('')}</select></label>`;
+  // Menu a tendina delle stagioni.
+  $('pSeasons').innerHTML = `<label class="ssel"><span class="sr">Stagione</span><select id="pSel">${Array.from({ length: nS }, (_, i) =>
+    `<option value="${i + 1}" ${pageSeason === i + 1 ? 'selected' : ''}>Stagione ${i + 1}</option>`).join('')}</select></label>`;
   drawEpisodes();
 }
 const isSeen = (x, s, e) => s < x.season || (s === x.season && e <= x.episode);
