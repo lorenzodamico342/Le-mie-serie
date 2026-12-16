@@ -15,12 +15,12 @@ body{position:fixed;inset:0;display:flex;flex-direction:column}
 html{background:var(--card)}
 @media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}body{inset:0 0 auto;height:100vh}}
 /* iOS 26+: sfoca la parte alta dell'app, a meno che sul bordo in alto ci sia un elemento fisso con uno sfondo.
-   Questa striscia lo è, ma non disegna niente (sfondo ritagliato su un testo che non ha) e non riceve tocchi. */
+   Questa striscia ha lo stesso colore dell'intestazione (che è anch'essa fissa) e non riceve tocchi. */
 .edge{display:none}
 @supports (-webkit-touch-callout:none){@media (display-mode:standalone),(display-mode:fullscreen){
-  .edge{display:block;position:fixed;inset:0 0 auto;height:max(env(safe-area-inset-top,0px),11px);z-index:20;background:var(--top1);-webkit-background-clip:text;background-clip:text;pointer-events:none}}}
+  .edge{display:block;position:fixed;inset:0 0 auto;height:max(env(safe-area-inset-top,0px),11px);z-index:20;background:var(--top1);pointer-events:none}}}
 .wrap{max-width:1040px;margin:0 auto}.narrow{max-width:460px}
-.top{flex:none;background:var(--top1);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 rgb(0 0 0/.25);z-index:3}
+.top{flex:none;position:sticky;top:0;background:var(--top1);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 rgb(0 0 0/.25);z-index:3}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
 h1{font:800 28px/1.05 Sora,sans-serif;margin:0;letter-spacing:-.03em}
 .add{width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:var(--top1);font:500 28px/1 Sora,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0 0 2px}
