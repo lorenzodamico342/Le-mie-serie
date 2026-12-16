@@ -5,6 +5,7 @@
 // Chiamate ammesse dall'app:
 //   /api/tmdb?op=search&q=stranger things
 //   /api/tmdb?op=details&id=66732
+//   /api/tmdb?op=season&id=66732&s=1
 
 const BASE = 'https://api.themoviedb.org/3';
 
@@ -73,6 +74,32 @@ module.exports = async (req, res) => {
         // Prossimo episodio annunciato, se c'è: { season, episode, date }
         next: nx ? { season: nx.season_number, episode: nx.episode_number, date: nx.air_date || null } : null,
       });
+    }
+
+    if (op === 'season') {
+      // Episodi di una stagione: titolo, riassunto, data, durata, immagine.
+      // Se manca il testo in italiano uso quello in inglese.
+      const tvId = parseInt(id, 10), n = parseInt(req.query.s, 10);
+      if (!tvId || !(n >= 0)) return res.status(400).json({ error: 'parametri non validi' });
+      const [it, en] = await Promise.all([
+        get(`/tv/${tvId}/season/${n}?language=it-IT`),
+        get(`/tv/${tvId}/season/${n}?language=en-US`).catch(() => ({ episodes: [] })),
+      ]);
+      const enBy = new Map((en.episodes || []).map((e) => [e.episode_number, e]));
+      const episodes = (it.episodes || []).map((e) => {
+        const alt = enBy.get(e.episode_number) || {};
+        const generic = !e.name || /^episodio\s*\d+$/i.test(e.name.trim());
+        return {
+          n: e.episode_number,
+          title: (generic && alt.name) || e.name || `Episodio ${e.episode_number}`,
+          plot: e.overview || alt.overview || '',
+          date: e.air_date || null,
+          runtime: e.runtime || null,
+          still: e.still_path || null,
+        };
+      });
+      res.setHeader('Cache-Control', 's-maxage=10800');
+      return res.status(200).json({ season: n, name: it.name || `Stagione ${n}`, episodes });
     }
 
     return res.status(400).json({ error: 'op non valida' });

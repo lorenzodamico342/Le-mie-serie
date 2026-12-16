@@ -289,6 +289,77 @@ async function choose(id) {
   }
 }
 
+/* ---------- pagina della serie ---------- */
+let pageId = null, pageSeason = 1;
+const seasonCache = new Map(); // "tmdb_id/stagione" → episodi
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4L18 8"/></svg>';
+const pageShow = () => shows.find((y) => y.id === pageId);
+function openPage(x) {
+  pageId = x.id;
+  pageSeason = Math.min(Math.max(1, x.season), Math.max(1, x.seasons.length));
+  $('page').hidden = false; $('pScroll').scrollTop = 0;
+  drawPage();
+}
+function closePage() { pageId = null; $('page').hidden = true; }
+function drawPage() {
+  const x = pageShow(); if (!x) return closePage();
+  const v = view(x), n = next(x);
+  const pos = x.episode === 0 && x.season === 1 ? 'Non ancora iniziata' : `Sei a S${x.season} E${x.episode}`;
+  const where = v === 'done' ? 'Completata' : isEnd(x) ? (x.ongoing ? nextAir(x) : 'Serie completata') : `${pos} · prossimo S${n.season} E${n.episode}`;
+  const meta = [x.year, x.genre, x.platform].filter(Boolean).map(esc).join(' · ');
+  $('pHead').innerHTML = `${x.poster ? `<img src="${IMG(x.poster, 342)}" alt="">` : '<span class="ph"></span>'}
+    <div><h2 id="pTitle">${esc(x.title)}</h2><div class="meta">${meta}</div>
+    <div class="where">${esc(where)}</div><span class="tag ${{ watching: 'on', waiting: 'wait', done: 'done' }[v] || ''}" style="display:inline-block;margin-top:8px">${ST[v]}</span></div>
+    ${x.plot ? `<p class="pplot">${esc(x.plot)}</p>` : ''}`;
+  const nS = Math.max(1, x.seasons.length);
+  $('pSeasons').innerHTML = Array.from({ length: nS }, (_, i) =>
+    `<button class="chip" data-season="${i + 1}" aria-pressed="${pageSeason === i + 1}">Stagione ${i + 1}</button>`).join('');
+  drawEpisodes();
+}
+const isSeen = (x, s, e) => s < x.season || (s === x.season && e <= x.episode);
+const isAired = (x, s, e) => s <= x.seasons.length && e <= x.seasons[s - 1];
+async function drawEpisodes() {
+  const x = pageShow(); if (!x) return;
+  const s = pageSeason, key = `${x.tmdb_id}/${s}`;
+  let eps = seasonCache.get(key);
+  if (!eps && x.tmdb_id) {
+    $('pEps').innerHTML = '<li class="pmsg"><span class="spin"></span>Carico gli episodi…</li>';
+    try { eps = (await tmdb({ op: 'season', id: x.tmdb_id, s })).episodes; seasonCache.set(key, eps); }
+    catch { eps = null; }
+    if (pageId !== x.id || pageSeason !== s) return; // nel frattempo hai cambiato serie o stagione
+  }
+  // Senza dati TMDB (serie inserita a mano o offline): solo i numeri degli episodi.
+  if (!eps) eps = Array.from({ length: x.seasons[s - 1] || 0 }, (_, i) => ({ n: i + 1, title: `Episodio ${i + 1}` }));
+  if (!eps.length) { $('pEps').innerHTML = '<li class="pmsg">Nessun episodio annunciato per questa stagione.</li>'; return; }
+  const nx = next(x);
+  $('pEps').innerHTML = eps.map((e) => {
+    const seen = isSeen(x, s, e.n), aired = isAired(x, s, e.n) || (!x.tmdb_id);
+    const isNext = !seen && aired && nx.season === s && nx.episode === e.n;
+    const bits = [e.date ? (aired ? fmtDate(e.date) : `Esce il ${fmtDate(e.date)}`) : (aired ? '' : 'Non ancora uscito'), e.runtime ? `${e.runtime} min` : ''].filter(Boolean).join(' · ');
+    return `<li class="ep ${seen ? 'seen' : ''} ${isNext ? 'next' : ''} ${aired ? '' : 'future'}" data-ep="${e.n}">
+      <button class="epck" data-mark="${e.n}" ${aired ? '' : 'disabled'} aria-label="${seen ? 'Visto' : 'Non visto'}: episodio ${e.n}. Tocca per segnare fino a qui">${CHECK}</button>
+      <div><div class="ept"><small>${e.n}</small>${esc(e.title)}</div>
+        <div class="epd">${isNext ? '<span class="nx">Prossimo</span>' : ''}${esc(bits)}</div></div>
+      ${e.plot || e.still ? `<div class="epb"><p class="epo">${esc(e.plot || '')}</p>${e.still ? `<img src="${IMG(e.still, 185)}" alt="" loading="lazy">` : ''}</div>` : ''}
+    </li>`;
+  }).join('');
+}
+// Tocchi l'icona di un episodio: lo segni come visto insieme a tutti quelli prima.
+// Se tocchi l'ultimo che hai visto, torni a quello precedente.
+function markTo(x, s, e) {
+  const before = { season: x.season, episode: x.episode, status: x.status };
+  if (s === x.season && e === x.episode) {
+    if (e > 1) x.episode = e - 1;
+    else if (s > 1) { x.season = s - 1; x.episode = x.seasons[s - 2] || 0; }
+    else x.episode = 0;
+  } else { x.season = s; x.episode = e; }
+  if (x.episode > 0 && ['todo', 'paused'].includes(x.status)) x.status = 'watching';
+  if (x.episode === 0 && x.season === 1 && x.status === 'watching') x.status = 'todo';
+  normalize(x); x.updated_at = new Date().toISOString();
+  render(); saveLater(x); drawPage();
+  toast(`Sei a S${x.season} E${x.episode}`, () => { Object.assign(x, before); render(); saveLater(x); drawPage(); });
+}
+
 /* ---------- modulo ---------- */
 const parseSeasons = () => $('fSeasons').value.split(/[,;\s]+/).map((n) => parseInt(n, 10)).filter((n) => n > 0 && n < 1000);
 // Riempie i menu "Stagione" ed "Episodio" in base agli episodi usciti.
@@ -344,7 +415,7 @@ $('form').addEventListener('submit', async (e) => {
   normalize(v);
   if (editing) {
     const x = shows.find((y) => y.id === editing), before = { ...x };
-    Object.assign(x, v); closeAll(); render(); saveLater(x);
+    Object.assign(x, v); closeAll(); render(); saveLater(x); if (pageId === x.id) drawPage();
     toast('Serie aggiornata', () => { Object.assign(x, before); render(); saveLater(x); });
   } else {
     try { await insert([v]); closeAll(); toast(`"${v.title}" aggiunta`); }
@@ -354,7 +425,7 @@ $('form').addEventListener('submit', async (e) => {
 $('fFind').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
 $('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });
 document.querySelectorAll('.ov').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o) closeAll(); }));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (document.querySelector('.ov.open')) closeAll(); else if (pageId) closePage(); } });
 
 /* ---------- importa / esporta ---------- */
 $('impForm').addEventListener('submit', async (e) => {
@@ -385,16 +456,26 @@ $('exportBtn').addEventListener('click', async () => {
 
 /* ---------- clic ---------- */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('button'); if (!t) return;
+  const t = e.target.closest('button');
+  if (!t) {
+    // Tocco su una serie dell'elenco: apre la sua pagina. Tocco su un episodio: mostra tutto il riassunto.
+    const li = e.target.closest('.row'); if (li) { const x = shows.find((y) => y.id === li.dataset.id); if (x) openPage(x); return; }
+    const ep = e.target.closest('.ep'); if (ep) ep.classList.toggle('open');
+    return;
+  }
+  if (t.dataset.season) { pageSeason = +t.dataset.season; drawPage(); return; }
+  if (t.dataset.mark) { const x = pageShow(); if (x) markTo(x, pageSeason, +t.dataset.mark); return; }
   if (t.dataset.f) { filter = t.dataset.f; render(); $('app').scrollTop = 0; return; }
   if (t.dataset.tmdb) { choose(t.dataset.tmdb); return; }
   switch (t.id) {
     case 'add': openForm(null); return;
+    case 'pBack': closePage(); return;
+    case 'pEdit': { const x = pageShow(); if (x) openForm(x); return; }
     case 'fGo': search(); return;
     case 'fCancel': case 'impCancel': closeAll(); return;
     case 'importBtn': $('impMsg').textContent = ''; $('impOv').classList.add('open'); return;
     case 'undo': if (undoFn) { const f = undoFn; undoFn = null; $('toast').classList.remove('show'); f(); } return;
-    case 'fDel': { const x = shows.find((y) => y.id === editing); closeAll(); if (x) remove(x); return; }
+    case 'fDel': { const x = shows.find((y) => y.id === editing); closeAll(); if (x) { if (pageId === x.id) closePage(); remove(x); } return; }
   }
   const li = t.closest('.row'); if (!li) return;
   const x = shows.find((y) => y.id === li.dataset.id); if (!x) return;
