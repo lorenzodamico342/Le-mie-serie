@@ -15,25 +15,33 @@
 <meta name="apple-mobile-web-app-title" content="Where Was I?">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&display=block" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<!-- Animazione d'apertura: il tasto play dell'icona si "accende", poi l'app si apre -->
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="ilogo">
-    <svg viewBox="0 0 200 200">
-      <defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".55" stop-color="#f6bb48"/><stop offset="1" stop-color="#eda42a"/></linearGradient></defs>
-      <circle class="iring" cx="100" cy="100" r="72"/>
-      <g class="iplay">
-        <path d="M79 66 L139 101 L79 136 Z" fill="#c4841c" stroke="#c4841c" stroke-width="16" stroke-linejoin="round" transform="translate(0 5)"/>
-        <path d="M79 66 L139 101 L79 136 Z" fill="url(#ig)" stroke="url(#ig)" stroke-width="16" stroke-linejoin="round"/>
-      </g>
-    </svg>
-  </div>
-  <div class="iname"><span>Where</span> <span>Was</span> <span>I?</span></div>
+<!-- Animazione d'apertura "Riprendi": la barra di un video si riempie mentre scorrono gli episodi,
+     poi il cursore diventa il tasto play e compare il nome -->
+<div class="intro" id="intro" aria-hidden="true"><div class="istage">
+  <div class="itc" id="itc">S1 · E1</div>
+  <div class="itr"><div class="itf"></div></div>
+  <div class="iplay"><svg viewBox="0 0 24 24"><path d="M9 6v12l9.5-6z" fill="#1d3657" stroke="#1d3657" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <div class="iname">Where Was <b>I?</b></div>
   <div class="itag">Riprendi da dove eri rimasto</div>
-</div>
+</div></div>
+<script>
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ['S1 · E1', 'S1 · E6', 'S2 · E3', 'S2 · E9', 'S3 · E4', 'S3 · E7'].forEach((t, i) =>
+    setTimeout(() => { const e = document.getElementById('itc'); if (e) e.textContent = t; }, still ? 0 : 250 + i * 220));
+  // Mentre l'animazione sfuma, le serie entrano una dopo l'altra; poi l'animazione viene tolta.
+  setTimeout(() => {
+    document.querySelectorAll('#list .row').forEach((r, i) => { r.style.animationDelay = `${Math.min(i, 8) * 45}ms`; });
+    document.body.classList.add('enter');
+    setTimeout(() => document.body.classList.remove('enter'), 1200);
+  }, still ? 400 : 3000);
+  setTimeout(() => document.getElementById('intro')?.remove(), still ? 750 : 3550);
+})();
+</script>
 <div class="edge" aria-hidden="true"></div>
 <header class="top"><div class="wrap">
   <div class="hrow"><h1>Where Was I?</h1><button class="add" id="add" aria-label="Aggiungi serie" hidden>+</button></div>
