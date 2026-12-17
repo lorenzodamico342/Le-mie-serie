@@ -152,15 +152,15 @@ label{display:grid;gap:5px;font-size:14px;font-weight:600}
 
 /* ---------- Animazione d'apertura ---------- */
 .intro{position:absolute;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;
-  background:radial-gradient(circle at 50% 38%,#5f8fc9 0%,#3c6aa3 45%,#1d3657 100%);animation:iout .45s cubic-bezier(.6,0,.4,1) 1.35s forwards}
-.ilogo{width:170px;height:170px;animation:izoom .45s cubic-bezier(.6,0,.4,1) 1.35s forwards}
+  background:radial-gradient(circle at 50% 38%,#5f8fc9 0%,#3c6aa3 45%,#1d3657 100%);animation:iout .55s cubic-bezier(.6,0,.4,1) 2.3s forwards}
+.ilogo{width:170px;height:170px;animation:izoom .55s cubic-bezier(.6,0,.4,1) 2.3s forwards}
 .ilogo svg{width:100%;height:100%;overflow:visible}
-.iring{fill:rgb(255 255 255/.08);stroke:rgb(255 255 255/.55);stroke-width:1.5;stroke-dasharray:453;stroke-dashoffset:453;transform:rotate(-90deg);transform-origin:center;animation:iring .55s ease-out .05s forwards}
-.iplay{transform-origin:105px 101px;transform:scale(0) rotate(-25deg);animation:ipop .6s cubic-bezier(.34,1.56,.64,1) .25s forwards,ipress .3s ease-in-out .9s}
-.iname{font:800 34px/1.1 Sora,sans-serif;letter-spacing:-.03em;margin-top:10px;overflow:hidden;padding-bottom:4px}
-.iname span{display:inline-block;transform:translateY(110%);animation:iup .5s cubic-bezier(.2,.8,.2,1) forwards}
-.iname span:nth-child(1){animation-delay:.55s}.iname span:nth-child(2){animation-delay:.63s}.iname span:nth-child(3){animation-delay:.71s;color:#f6bb48}
-.itag{font:600 14px Sora,sans-serif;color:rgb(255 255 255/.7);opacity:0;animation:ifade .4s ease .85s forwards}
+.iring{fill:rgb(255 255 255/.08);stroke:rgb(255 255 255/.55);stroke-width:1.5;stroke-dasharray:453;stroke-dashoffset:453;transform:rotate(-90deg);transform-origin:center;animation:iring .8s ease-out .1s forwards}
+.iplay{transform-origin:105px 101px;transform:scale(0) rotate(-25deg);animation:ipop .8s cubic-bezier(.34,1.56,.64,1) .45s forwards,ipress .4s ease-in-out 1.7s}
+.iname{font:700 44px/1.1 Fredoka,Sora,sans-serif;letter-spacing:.005em;margin-top:12px;overflow:hidden;padding:0 4px 8px;text-shadow:0 3px 0 rgb(0 0 0/.18)}
+.iname span{display:inline-block;transform:translateY(120%);animation:iup .65s cubic-bezier(.2,.8,.2,1) forwards}
+.iname span:nth-child(1){animation-delay:1s}.iname span:nth-child(2){animation-delay:1.13s}.iname span:nth-child(3){animation-delay:1.26s;color:#f6bb48}
+.itag{font:500 17px Fredoka,Sora,sans-serif;letter-spacing:.01em;color:rgb(255 255 255/.75);opacity:0;animation:ifade .5s ease 1.5s forwards}
 @keyframes iring{to{stroke-dashoffset:0}}
 @keyframes ipop{to{transform:scale(1) rotate(0)}}
 @keyframes ipress{50%{transform:scale(.86)}}
