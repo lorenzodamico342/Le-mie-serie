@@ -18,6 +18,21 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<!-- Animazione d'apertura: il tasto play dell'icona si "accende", poi l'app si apre -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="ilogo">
+    <svg viewBox="0 0 200 200">
+      <defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".55" stop-color="#f6bb48"/><stop offset="1" stop-color="#eda42a"/></linearGradient></defs>
+      <circle class="iring" cx="100" cy="100" r="72"/>
+      <g class="iplay">
+        <path d="M79 66 L139 101 L79 136 Z" fill="#c4841c" stroke="#c4841c" stroke-width="16" stroke-linejoin="round" transform="translate(0 5)"/>
+        <path d="M79 66 L139 101 L79 136 Z" fill="url(#ig)" stroke="url(#ig)" stroke-width="16" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </div>
+  <div class="iname"><span>Where</span> <span>Was</span> <span>I?</span></div>
+  <div class="itag">Riprendi da dove eri rimasto</div>
+</div>
 <div class="edge" aria-hidden="true"></div>
 <header class="top"><div class="wrap">
   <div class="hrow"><h1>Where Was I?</h1><button class="add" id="add" aria-label="Aggiungi serie" hidden>+</button></div>

@@ -501,6 +501,16 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- avvio ---------- */
+// Mentre l'animazione d'apertura sfuma, le serie entrano una dopo l'altra; poi l'animazione viene tolta.
+{
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    document.querySelectorAll('#list .row').forEach((r, i) => { r.style.animationDelay = `${Math.min(i, 8) * 45}ms`; });
+    document.body.classList.add('enter');
+    setTimeout(() => document.body.classList.remove('enter'), 1200);
+  }, still ? 400 : 1300);
+  setTimeout(() => $('intro')?.remove(), still ? 750 : 1850);
+}
 if (SUPABASE_URL.includes('INCOLLA-QUI')) {
   $('login').hidden = false;
   $('loginMsg').className = 'fstat err';
